@@ -1,0 +1,24 @@
+name: Publicar actualizacion TPV
+on:
+  push:
+    branches: [publicar]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear release con el instalador y latest.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep -m1 '^version:' latest.yml | awk '{print $2}')
+          EXE="BlancoYNegro-TPV-Setup-${VER}.exe"
+          test -f "$EXE" || { echo "Falta $EXE"; exit 1; }
+          grep -q "$EXE" latest.yml || { echo "latest.yml no coincide"; exit 1; }
+          if gh release view "v${VER}" >/dev/null 2>&1; then
+            echo "La release v${VER} ya existe; no se toca."
+            exit 0
+          fi
+          gh release create "v${VER}" "$EXE" latest.yml --title "v${VER}" --notes "TPV Blanco y Negro ${VER}" --latest --target "$GITHUB_SHA"
